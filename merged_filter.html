@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jquery-mobile/1.4.5/jquery.mobile.css"></link>
+<link rel="stylesheet" href="https://unpkg.com/bootstrap-vue@2.0.0-rc.11/dist/bootstrap-vue.css"></link>
+<style id="webmakerstyle">
+#app, #app > div {
+  width: 100%;
+}
+#app table {
+  width: 100% !important;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+#app table th {
+  background-color: #555;
+  color: #fff;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid #444;
+}
+#app table td {
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+}
+#app table tbody tr:nth-child(even) {
+  background-color: #f2f2f2;
+}
+#app table tbody tr:hover {
+  background-color: #e0e0e0;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.toolbar input {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 14px;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+}
+.toolbar button {
+  padding: 6px 14px;
+  font-size: 14px;
+  background-color: #555;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.toolbar button:hover {
+  background-color: #333;
+}
+.sort-info {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #555;
+}
+</style>
+</head>
+<body>
+
+  <div id="main" data-role="page">
+
+    <div data-role="header">
+      <h1>SandBox</h1>
+    </div>
+
+    <div data-role="content">
+
+      <div id='app'>
+        <div>
+          <div class="toolbar">
+            <input v-model="filterText" placeholder="フィルター入力..." />
+            <button @click="downloadCSV">CSVダウンロード</button>
+          </div>
+
+          <b-table
+            :items="items"
+            :fields="fields"
+            :sort-by.sync="sortBy"
+            :sort-desc.sync="sortDesc"
+            :filter="filterText"
+            @filtered="onFiltered"
+            responsive="sm"
+          ></b-table>
+
+          <div class="sort-info">
+            Sorting By: <b>{{ sortBy }}</b>, Sort Direction:
+            <b>{{ sortDesc ? 'Descending' : 'Ascending' }}</b>
+            &nbsp;|&nbsp; 表示件数: <b>{{ filteredItems.length }}</b> / {{ items.length }}
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div data-role="footer" data-position="fixed">
+      <h1>-</h1>
+    </div>
+
+  </div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-mobile/1.4.5/jquery.mobile.js"></script>
+<script src="https://unpkg.com/vue@2.5.17/dist/vue.min.js"></script>
+<script src="https://unpkg.com/bootstrap-vue@2.0.0-rc.11/dist/bootstrap-vue.min.js"></script>
+<script>
+new Vue({
+  el: "#app",
+  data: {
+    sortBy: 'age',
+    sortDesc: false,
+    filterText: '',
+    fields: [
+      { key: 'last_name',  sortable: true },
+      { key: 'first_name', sortable: true },
+      { key: 'age',        sortable: true },
+      { key: 'isActive',   sortable: false }
+    ],
+    items: [
+      { isActive: true,  age: 40, first_name: 'Dickerson', last_name: 'Macdonald' },
+      { isActive: false, age: 21, first_name: 'Larsen',    last_name: 'Shaw' },
+      { isActive: false, age: 89, first_name: 'Geneva',    last_name: 'Wilson' },
+      { isActive: true,  age: 38, first_name: 'Jami',      last_name: 'Carney' }
+    ],
+    filteredItems: []
+  },
+  created: function() {
+    this.filteredItems = this.items.slice();
+  },
+  methods: {
+    onFiltered: function(filtered) {
+      this.filteredItems = filtered;
+    },
+    downloadCSV: function() {
+      var keys = this.fields.map(function(f) { return f.key; });
+      var header = keys.join(',');
+      var rows = this.filteredItems.map(function(row) {
+        return keys.map(function(k) {
+          var val = row[k] !== undefined ? String(row[k]) : '';
+          // カンマや改行を含む場合はダブルクォートで囲む
+          if (val.indexOf(',') !== -1 || val.indexOf('\n') !== -1 || val.indexOf('"') !== -1) {
+            val = '"' + val.replace(/"/g, '""') + '"';
+          }
+          return val;
+        }).join(',');
+      });
+      var csv = '\uFEFF' + [header].concat(rows).join('\r\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'table_export.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+});
+//# sourceURL=userscript.js
+</script>
+</body>
+</html>
